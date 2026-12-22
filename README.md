@@ -39,6 +39,16 @@
 [ X402MicropaySdk Verified Execution & State Anchor ]
 ```
 
+### ✅ Verification Flow
+
+Before any operation is executed, the gateway validates the incoming `X-Payment-Receipt` header:
+
+1. The header must be present and non-empty; missing or malformed values are rejected early.
+2. The receipt signature is verified against the configured `accountAddress` and Kite Chain (`eip155:2368`) domain.
+3. Only after verification succeeds is the request forwarded to execution and the state anchor updated.
+
+This ordering keeps payment checks deterministic and prevents unverified work from reaching downstream handlers.
+
 ---
 
 ## 📦 Installation
@@ -81,6 +91,8 @@ const result = engine.processOperation({
 console.log("Execution Digest:", result.payloadDigest);
 ```
 
+> Tip: `X402PaymentHandler` is exported for cases where you need to build or inspect payment challenges independently of the engine instance.
+
 ---
 
 ## 🧪 Testing
@@ -91,7 +103,7 @@ Run the included unit test suite:
 npx ts-node test/engine.test.ts
 ```
 
-All core state transitions and x402 payment handshakes are fully covered with deterministic assertions.
+All core state transitions and x402 payment handshakes are fully covered with deterministic assertions, including rejection paths for missing or malformed receipt headers.
 
 ---
 

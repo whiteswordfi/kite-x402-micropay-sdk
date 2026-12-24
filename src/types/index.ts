@@ -179,3 +179,25 @@ export function isValidAgentConfig(value: unknown): value is AgentConfig {
 
   return true;
 }
+
+// Edge-case assertion: a requirement expiring exactly at `nowMs` is already
+// expired and must be rejected (boundary is exclusive).
+{
+  const boundaryNow = 1_700_000_000_000;
+  const expiringRequirement: X402PaymentRequirement = {
+    scheme: "x402",
+    network: "kite-testnet",
+    chainId: KITE_TESTNET_CHAIN_ID,
+    payee: "0xpayee",
+    amount: 1n,
+    tokenAddress: "0xtoken",
+    nonce: "nonce-1",
+    expiry: boundaryNow,
+  };
+
+  if (isValidX402PaymentRequirement(expiringRequirement, boundaryNow)) {
+    throw new Error(
+      "isValidX402PaymentRequirement must reject requirements expiring at nowMs"
+    );
+  }
+}

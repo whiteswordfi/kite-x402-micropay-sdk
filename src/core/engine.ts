@@ -12,6 +12,19 @@ export class X402MicropaySdk {
   private readonly paymentHandler: X402PaymentHandler;
 
   constructor(config: AgentConfig, privateKey: string) {
+    if (!config || typeof config !== "object") {
+      throw new TypeError("[X402MicropaySdk] config must be a non-null object");
+    }
+    if (typeof config.agentId !== "string" || config.agentId.trim().length === 0) {
+      throw new TypeError("[X402MicropaySdk] config.agentId must be a non-empty string");
+    }
+    if (typeof config.accountAddress !== "string" || config.accountAddress.trim().length === 0) {
+      throw new TypeError("[X402MicropaySdk] config.accountAddress must be a non-empty string");
+    }
+    if (typeof privateKey !== "string" || privateKey.trim().length === 0) {
+      throw new TypeError("[X402MicropaySdk] privateKey must be a non-empty string");
+    }
+
     this.config = config;
     this.paymentHandler = new X402PaymentHandler(privateKey, config.accountAddress);
   }
@@ -21,8 +34,23 @@ export class X402MicropaySdk {
   }
 
   public processOperation(payload: Record<string, unknown>, receipt?: X402Receipt): ExecutionRecord {
+    if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+      throw new TypeError("[X402MicropaySdk] payload must be a non-null object");
+    }
+
+    let payloadStr: string;
+    try {
+      payloadStr = JSON.stringify(payload);
+    } catch (err) {
+      throw new TypeError(
+        `[X402MicropaySdk] payload is not JSON-serializable: ${(err as Error).message}`
+      );
+    }
+    if (typeof payloadStr !== "string") {
+      throw new TypeError("[X402MicropaySdk] payload could not be serialized to JSON");
+    }
+
     const id = `op_${crypto.randomBytes(8).toString("hex")}`;
-    const payloadStr = JSON.stringify(payload);
     const digest = crypto.createHash("sha256").update(payloadStr).digest("hex");
 
     const record: ExecutionRecord = {
@@ -38,6 +66,9 @@ export class X402MicropaySdk {
   }
 
   public getRecord(id: string): ExecutionRecord | undefined {
+    if (typeof id !== "string" || id.trim().length === 0) {
+      return undefined;
+    }
     return this.records.get(id);
   }
 

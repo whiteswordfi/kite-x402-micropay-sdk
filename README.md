@@ -43,11 +43,11 @@
 
 Before any operation is executed, the gateway validates the incoming `X-Payment-Receipt` header:
 
-1. The header must be present and non-empty; missing or malformed values are rejected early.
-2. The receipt signature is verified against the configured `accountAddress` and Kite Chain (`eip155:2368`) domain.
-3. Only after verification succeeds is the request forwarded to execution and the state anchor updated.
+1. **Header presence guard**: the header must be present and non-empty. Missing, empty, or malformed values are rejected early — no work is scheduled and no state is anchored.
+2. **Signature verification**: the receipt signature is verified against the configured `accountAddress` and the Kite Chain (`eip155:2368`) domain.
+3. **Execution handoff**: only after verification succeeds is the request forwarded to execution and the state anchor updated.
 
-This ordering keeps payment checks deterministic and prevents unverified work from reaching downstream handlers.
+This ordering keeps payment checks deterministic and prevents unverified work from reaching downstream handlers. The presence guard is intentionally the cheapest check and runs first, so malformed headers never reach signature verification or execution.
 
 ---
 
@@ -103,7 +103,7 @@ Run the included unit test suite:
 npx ts-node test/engine.test.ts
 ```
 
-All core state transitions and x402 payment handshakes are fully covered with deterministic assertions, including rejection paths for missing or malformed receipt headers.
+All core state transitions and x402 payment handshakes are fully covered with deterministic assertions, including rejection paths for missing, empty, or malformed receipt headers.
 
 ---
 

@@ -3,6 +3,14 @@ import { X402MicropaySdk } from "../src/core/engine";
 import { X402PaymentHandler } from "../src/x402/client";
 import { X402PaymentRequirement } from "../src/types";
 
+/**
+ * Asserts that an operation returned by the engine has the expected status
+ * and a well-formed operation id (prefixed with "op_").
+ *
+ * @param op - The operation record to validate.
+ * @param expectedStatus - The status string the operation must have.
+ * @param label - Human-readable label used in assertion failure messages.
+ */
 function assertOperationStatus(
   op: { status: string; id: string },
   expectedStatus: string,
@@ -16,6 +24,15 @@ function assertOperationStatus(
   assert.ok(op.id.startsWith("op_"), `${label}: expected op id to start with "op_"`);
 }
 
+/**
+ * Asserts that a freshly generated x402 receipt is attributed to the expected
+ * payer and passes verification against the original payment requirement.
+ *
+ * @param handler - The x402 payment handler used to verify the receipt.
+ * @param receipt - The receipt produced by `handler.generateReceipt`.
+ * @param requirement - The payment requirement the receipt should satisfy.
+ * @param expectedPayer - The account address expected to appear as the payer.
+ */
 function assertReceiptValid(
   handler: X402PaymentHandler,
   receipt: ReturnType<X402PaymentHandler["generateReceipt"]>,
@@ -33,6 +50,16 @@ function assertReceiptValid(
   );
 }
 
+/**
+ * Runs the end-to-end test suite for the kite-x402-micropay-sdk.
+ *
+ * Flow:
+ * 1. Initialize the SDK engine with a mock account configuration.
+ * 2. Submit an unverified operation and assert it starts in PENDING state.
+ * 3. Generate and verify an x402 receipt against a payment requirement.
+ * 4. Submit a receipt-backed operation and assert it becomes VERIFIED.
+ * 5. Check aggregate engine stats reflect both recorded operations.
+ */
 function runTests() {
   console.log("Running test suite for kite-x402-micropay-sdk...");
 
@@ -71,6 +98,7 @@ function runTests() {
   const verifiedOp = engine.processOperation({ action: "paid_execution" }, receipt);
   assertOperationStatus(verifiedOp, "VERIFIED", "verified operation");
 
+  // Aggregate stats should reflect both the pending and verified operations.
   const stats = engine.getStats();
   assert.strictEqual(stats.totalRecords, 2);
   assert.strictEqual(stats.verifiedCount, 1);

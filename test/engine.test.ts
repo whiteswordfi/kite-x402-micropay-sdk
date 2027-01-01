@@ -7,8 +7,13 @@ import { X402PaymentRequirement } from "../src/types";
  * Asserts that an operation returned by the engine has the expected status
  * and a well-formed operation id (prefixed with "op_").
  *
+ * Fails the current test run with a descriptive message when either the
+ * status does not match `expectedStatus` or the id does not follow the
+ * engine's `op_` id convention.
+ *
  * @param op - The operation record to validate.
- * @param expectedStatus - The status string the operation must have.
+ * @param expectedStatus - The status string the operation must have
+ *   (e.g. `"PENDING"` or `"VERIFIED"`).
  * @param label - Human-readable label used in assertion failure messages.
  */
 function assertOperationStatus(
@@ -27,6 +32,9 @@ function assertOperationStatus(
 /**
  * Asserts that a freshly generated x402 receipt is attributed to the expected
  * payer and passes verification against the original payment requirement.
+ *
+ * Both checks must pass: the receipt's `payer` must equal `expectedPayer`,
+ * and `handler.verifyReceipt(receipt, requirement)` must return `true`.
  *
  * @param handler - The x402 payment handler used to verify the receipt.
  * @param receipt - The receipt produced by `handler.generateReceipt`.
@@ -58,7 +66,8 @@ function assertReceiptValid(
  * 2. Submit an unverified operation and assert it starts in PENDING state.
  * 3. Generate and verify an x402 receipt against a payment requirement.
  * 4. Submit a receipt-backed operation and assert it becomes VERIFIED.
- * 5. Check aggregate engine stats reflect both recorded operations.
+ * 5. Check aggregate engine stats reflect both recorded operations
+ *    (`totalRecords === 2`, `verifiedCount === 1`).
  */
 function runTests() {
   console.log("Running test suite for kite-x402-micropay-sdk...");

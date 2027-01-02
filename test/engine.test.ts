@@ -68,6 +68,7 @@ function assertReceiptValid(
  * 4. Submit a receipt-backed operation and assert it becomes VERIFIED.
  * 5. Check aggregate engine stats reflect both recorded operations
  *    (`totalRecords === 2`, `verifiedCount === 1`).
+ * 6. Assert that a receipt for an already-expired requirement is rejected.
  */
 function runTests() {
   console.log("Running test suite for kite-x402-micropay-sdk...");
@@ -111,6 +112,18 @@ function runTests() {
   const stats = engine.getStats();
   assert.strictEqual(stats.totalRecords, 2);
   assert.strictEqual(stats.verifiedCount, 1);
+
+  // Test 4: Expired requirement should not verify
+  const expiredRequirement: X402PaymentRequirement = {
+    ...requirement,
+    nonce: "nonce-0001",
+    expiry: Date.now() - 60000,
+  };
+  const expiredReceipt = handler.generateReceipt(expiredRequirement);
+  assert.ok(
+    !handler.verifyReceipt(expiredReceipt, expiredRequirement),
+    "receipt: verification should fail for an expired payment requirement"
+  );
 
   console.log("✅ All kite-x402-micropay-sdk test assertions passed successfully!");
 }
